@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # The system python3 has no venv module (no ensurepip); Miniforge's Python 3.12 does.
 PY="${PY:-$HOME/miniforge3/bin/python}"
-[ -x .venv/bin/python ] || "$PY" -m venv .venv
+[ -f .venv/bin/activate ] || "$PY" -m venv --clear .venv  # rebuild a broken/empty venv
 source .venv/bin/activate
 pip install -q --no-cache-dir -U pip
 pip install -q --no-cache-dir vllm           # brings a matching torch build
