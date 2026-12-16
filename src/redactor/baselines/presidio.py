@@ -19,7 +19,7 @@ MODELS = {"en": "en_core_web_lg", "de": "de_core_news_lg"}
 def _engine():
     """Presidio with the spaCy models that are installed (English is required)."""
     import spacy
-    from presidio_analyzer import AnalyzerEngine
+    from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
     from presidio_analyzer.nlp_engine import NlpEngineProvider
 
     langs = [lang for lang, m in MODELS.items() if spacy.util.is_package(m)]
@@ -29,7 +29,10 @@ def _engine():
         "nlp_engine_name": "spacy",
         "models": [{"lang_code": lang, "model_name": MODELS[lang]} for lang in langs],
     }).create_engine()
-    return AnalyzerEngine(nlp_engine=nlp, supported_languages=langs)
+    # Presidio registers its recognizers for English only unless asked for more languages.
+    registry = RecognizerRegistry(supported_languages=langs)
+    registry.load_predefined_recognizers(languages=langs, nlp_engine=nlp)
+    return AnalyzerEngine(nlp_engine=nlp, registry=registry, supported_languages=langs)
 
 
 class PresidioPredictor:
