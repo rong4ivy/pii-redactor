@@ -68,3 +68,19 @@ def test_sft_examples_format_and_empty_cap():
     assert [m["role"] for m in first] == ["system", "user", "assistant"]
     assert first[0]["content"] == SYSTEM_PROMPT
     assert json.loads(first[2]["content"])["entities"] is not None
+
+
+def test_dpo_pairs_only_where_the_model_missed_gold():
+    from redactor.train.data import dpo_pairs
+
+    caught = _doc("Anna came.", [Span(start=0, end=4, type="NAME", text="Anna",
+                                      identifier="DIRECT")], id="a")
+    missed = _doc("Bob came.", [Span(start=0, end=3, type="NAME", text="Bob",
+                                     identifier="DIRECT")], id="b")
+    outputs = ['{"entities": [{"text": "Anna", "type": "NAME"}]}', '{"entities": []}']
+    pairs = dpo_pairs([caught, missed], outputs)
+    assert len(pairs) == 1
+    p = pairs[0]
+    assert [m["role"] for m in p["prompt"]] == ["system", "user"]
+    assert p["prompt"][1]["content"] == "Bob came."
+    assert "Bob" in p["chosen"][0]["content"] and p["rejected"][0]["content"] == '{"entities": []}'

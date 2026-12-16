@@ -82,3 +82,22 @@ def sft_examples(chunks: list[Doc], max_empty_share: float = 0.2, seed: int = 0)
     return [{"messages": [{"role": "system", "content": SYSTEM_PROMPT},
                           {"role": "user", "content": c.text},
                           {"role": "assistant", "content": target_json(c)}]} for c in docs]
+
+
+def dpo_pairs(chunks: list[Doc], outputs: list[str]) -> list[dict]:
+    """Preference pairs where the model's own answer missed a gold mention: chosen = the gold
+    list, rejected = the model's answer (TRL conversational format)."""
+    from redactor.evaluate import _covered
+    from redactor.format import locate
+
+    pairs = []
+    for doc, raw in zip(chunks, outputs, strict=True):
+        spans, _ = locate(raw, doc.text)
+        chars = {i for s in spans for i in range(s.start, s.end)}
+        if any(not _covered(s.start, s.end, chars) for s in doc.spans):
+            pairs.append({
+                "prompt": [{"role": "system", "content": SYSTEM_PROMPT},
+                           {"role": "user", "content": doc.text}],
+                "chosen": [{"role": "assistant", "content": target_json(doc)}],
+                "rejected": [{"role": "assistant", "content": raw}]})
+    return pairs
