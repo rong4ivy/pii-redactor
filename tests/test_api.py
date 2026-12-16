@@ -49,3 +49,31 @@ def test_backend_failure_never_returns_the_original_text():
 
 def test_health():
     assert TestClient(create_app(FakeModel())).get("/health").json() == {"status": "ok"}
+
+
+class TokenModel:
+    """Marks first and last name separately and glues a bracket to a phone number,
+    like the real encoder does."""
+
+    def predict(self, docs):
+        out = []
+        for d in docs:
+            t = d.text
+            out.append([Span(start=0, end=4, type="NAME", text=t[0:4]),
+                        Span(start=5, end=9, type="NAME", text=t[5:9]),
+                        Span(start=11, end=27, type="CONTACT", text=t[11:27])])
+        return out
+
+
+def test_adjacent_names_merge_and_brackets_are_trimmed():
+    c = TestClient(create_app(TokenModel()))
+    r = c.post("/redact", json={"text": "Anna Berg (+49 7071 123456) wrote."})
+    assert r.json()["text"] == "[NAME_1] ([CONTACT_1]) wrote."
+    assert r.json()["placeholders"] == {"[NAME_1]": "Anna Berg", "[CONTACT_1]": "+49 7071 123456"}
+
+
+def test_non_numeric_content_length_is_rejected_cleanly():
+    c = TestClient(create_app(FakeModel()))
+    r = c.post("/redact", content=b'{"text": "x"}',
+               headers={"content-type": "application/json", "content-length": "abc"})
+    assert r.status_code in (400, 413)

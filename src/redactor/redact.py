@@ -48,3 +48,27 @@ def redact(text: str, spans: list[Span]) -> tuple[str, dict[str, str]]:
     for s in sorted(merge(spans), key=lambda s: -s.start):
         out = out[:s.start] + names[(s.type, _key(s.text))] + out[s.end:]
     return out, mapping
+
+
+EDGE = "()[]{}<>,;:.!?\"'„“”‘’ "
+
+
+def tidy(text: str, spans: list[Span]) -> list[Span]:
+    """For output, not for scoring: trim brackets and punctuation at span edges, and join
+    neighbouring spans of the same type separated only by whitespace ("Anna" + "Berg")."""
+    trimmed = []
+    for s in spans:
+        a, b = s.start, s.end
+        while a < b and text[a] in EDGE:
+            a += 1
+        while b > a and text[b - 1] in EDGE:
+            b -= 1
+        if a < b:
+            trimmed.append(s.model_copy(update={"start": a, "end": b, "text": text[a:b]}))
+    out: list[Span] = []
+    for s in sorted(merge(trimmed), key=lambda s: s.start):
+        if out and out[-1].type == s.type and text[out[-1].end:s.start].isspace():
+            out[-1] = out[-1].model_copy(update={"end": s.end, "text": text[out[-1].start:s.end]})
+        else:
+            out.append(s)
+    return out

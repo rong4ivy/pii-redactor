@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from redactor.format import predict_many
-from redactor.redact import redact
+from redactor.redact import redact, tidy
 from redactor.schema import Doc
 
 MAX_BYTES = 100_000
@@ -30,7 +30,8 @@ def create_app(predictor) -> FastAPI:
     @app.middleware("http")
     async def size_limit(request: Request, call_next):
         size = request.headers.get("content-length")
-        if request.method == "POST" and (size is None or int(size) > MAX_BYTES + 1000):
+        if request.method == "POST" and (size is None or not size.isdigit()
+                                         or int(size) > MAX_BYTES + 1000):
             return JSONResponse({"detail": "request too large"}, status_code=413)
         return await call_next(request)
 
@@ -48,6 +49,7 @@ def create_app(predictor) -> FastAPI:
         except Exception as e:  # never fall back to returning the unredacted text
             log.error("redaction backend failed: %s", type(e).__name__)
             return JSONResponse({"detail": "redaction backend unavailable"}, status_code=503)
+        spans = tidy(req.text, spans)
         text, placeholders = redact(req.text, spans)
         return {"text": text, "placeholders": placeholders,
                 "entities": [{"type": s.type, "start": s.start, "end": s.end} for s in spans]}
