@@ -13,16 +13,23 @@ PRESIDIO_TYPE = {
 THRESHOLD = 0.35
 
 
+MODELS = {"en": "en_core_web_lg", "de": "de_core_news_lg"}
+
+
 def _engine():
+    """Presidio with the spaCy models that are installed (English is required)."""
+    import spacy
     from presidio_analyzer import AnalyzerEngine
     from presidio_analyzer.nlp_engine import NlpEngineProvider
 
+    langs = [lang for lang, m in MODELS.items() if spacy.util.is_package(m)]
+    if "en" not in langs:
+        raise RuntimeError("install en_core_web_lg: python -m spacy download en_core_web_lg")
     nlp = NlpEngineProvider(nlp_configuration={
         "nlp_engine_name": "spacy",
-        "models": [{"lang_code": "en", "model_name": "en_core_web_lg"},
-                   {"lang_code": "de", "model_name": "de_core_news_lg"}],
+        "models": [{"lang_code": lang, "model_name": MODELS[lang]} for lang in langs],
     }).create_engine()
-    return AnalyzerEngine(nlp_engine=nlp, supported_languages=["en", "de"])
+    return AnalyzerEngine(nlp_engine=nlp, supported_languages=langs)
 
 
 class PresidioPredictor:

@@ -106,3 +106,83 @@ def test_api_run_needs_confirmation(monkeypatch):
     fixture = Path(__file__).parent / "fixtures" / "tab_sample.json"
     res = CliRunner().invoke(app, ["eval", "api", "--data", str(fixture)])
     assert res.exit_code != 0 and "estimated cost" in res.output.lower()
+
+
+def test_mistral_client_retries_rate_limits(monkeypatch):
+    from types import SimpleNamespace
+
+    from redactor.baselines import api
+
+    monkeypatch.setattr(api.time, "sleep", lambda s: None)
+    calls = []
+
+    class RateLimited(Exception):
+        status_code = 429
+
+    def complete(**kw):
+        calls.append(1)
+        if len(calls) < 3:
+            raise RateLimited("rate_limited")
+        msg = SimpleNamespace(content='{"entities": []}')
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)],
+                               usage=SimpleNamespace(prompt_tokens=5, completion_tokens=1))
+
+    client = api.MistralClient.__new__(api.MistralClient)
+    client.model = "m"
+    client.client = SimpleNamespace(chat=SimpleNamespace(complete=complete))
+    assert client.complete("s", "u")[0] == '{"entities": []}' and len(calls) == 3
+
+
+def test_mistral_client_does_not_retry_other_errors(monkeypatch):
+    from types import SimpleNamespace
+
+    from redactor.baselines import api
+
+    monkeypatch.setattr(api.time, "sleep", lambda s: None)
+
+    def complete(**kw):
+        raise ValueError("bad request")
+
+    client = api.MistralClient.__new__(api.MistralClient)
+    client.model = "m"
+    client.client = SimpleNamespace(chat=SimpleNamespace(complete=complete))
+    with pytest.raises(ValueError):
+        client.complete("s", "u")
+
+
+def test_mistral_client_retries_timeouts(monkeypatch):
+    from types import SimpleNamespace
+
+    from redactor.baselines import api
+
+    monkeypatch.setattr(api.time, "sleep", lambda s: None)
+    calls = []
+
+    class ReadTimeout(Exception):
+        pass
+
+    def complete(**kw):
+        calls.append(1)
+        if len(calls) < 2:
+            raise ReadTimeout("The read operation timed out")
+        msg = SimpleNamespace(content='{"entities": []}')
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg)],
+                               usage=SimpleNamespace(prompt_tokens=5, completion_tokens=1))
+
+    client = api.MistralClient.__new__(api.MistralClient)
+    client.model = "m"
+    client.client = SimpleNamespace(chat=SimpleNamespace(complete=complete))
+    client.complete("s", "u")
+    assert len(calls) == 2
+
+
+def test_api_predictor_counts_failed_chunks_and_continues():
+    from redactor.baselines.api import ApiPredictor
+
+    class Broken:
+        def complete(self, system, user):
+            raise RuntimeError("down")
+
+    p = ApiPredictor(client=Broken())
+    out = p.predict([Doc(id="d", text="Anna Berg", lang="en", source="t")] * 2)
+    assert out == [[], []] and p.errors == 2

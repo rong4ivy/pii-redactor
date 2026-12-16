@@ -83,7 +83,8 @@ def eval_(
     seconds = time.perf_counter() - t0
     result = score(gold, pred)
     result.update(system=system, split=split, docs_per_second=len(unique) / max(seconds, 1e-9),
-                  dropped_spans=getattr(predictor, "dropped", 0))
+                  dropped_spans=getattr(predictor, "dropped", 0),
+                  failed_chunks=getattr(predictor, "errors", 0))
     if hasattr(predictor, "usage"):
         from redactor.baselines.api import cost_eur
 
