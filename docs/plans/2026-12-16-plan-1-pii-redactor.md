@@ -83,14 +83,16 @@ Docker; Mistral API (reference only); Faker (German set).
 - [ ] Tests first with hand-computed small cases (full cover, partial 80 % = missed, two annotators averaged, leak counted once per document, deterministic bootstrap).
 - [ ] Implement; results written to `runs/results/<date>-<system>-<split>.json`. Commit `feat: evaluation with leak rate and intervals`.
 
-### Task 4: Baselines on the Mac — Presidio and API reference
+### Task 4: Baselines on the Mac — regex, Presidio and API reference
 
-**Files:** `src/redactor/baselines/presidio.py`, `src/redactor/baselines/api.py`, `tests/test_baselines.py`.
+**Files:** `src/redactor/baselines/regex.py`, `src/redactor/baselines/presidio.py`, `src/redactor/baselines/api.py`, `tests/test_baselines.py`.
+
+- Regex (added at Rong's request, 16 Dec): patterns only, no NER — e-mail→CONTACT, phone numbers (international and German formats)→CONTACT, IBAN (with checksum)→ID, credit-card numbers (Luhn)→ID, URLs and IP addresses→CONTACT, dates (numeric and written-out month names, EN/DE)→DATE, German postcodes followed by a capitalised word→LOCATION. Answers the question: how much does pattern matching alone cover, and what is left for a model?
 
 - Presidio: analyzer with `en_core_web_lg` (en) and `de_core_news_lg` (de); its entity names mapped to the nine types; score threshold 0.35.
 - API reference: Mistral `mistral-large-2512`, `SYSTEM_PROMPT`, chunked; `--yes` required after a printed estimate.
-- [ ] Tests with a fake analyzer / fake API client (mapping, chunk reassembly, refusal without `--yes`).
-- [ ] Run both on TAB dev; write the numbers into `docs/results.md` (dev only). Commit `feat: Presidio and API reference baselines`.
+- [ ] Tests with a fake analyzer / fake API client (mapping, chunk reassembly, refusal without `--yes`); regex: each pattern with positive and negative examples (an IBAN with a wrong checksum is not matched; a 5-digit amount is not a postcode).
+- [ ] Run all three on TAB dev; write the numbers into `docs/results.md` (dev only). Commit `feat: Presidio and API reference baselines`.
 
 ### Task 5: German check set
 
