@@ -84,3 +84,19 @@ def test_cli_eval_writes_results(tmp_path):
     assert r["recall_direct"] == 0.0 and r["docs_per_second"] > 0
     preds = [json.loads(line) for line in out.with_suffix(".preds.jsonl").read_text().splitlines()]
     assert len(preds) == 3 and all(p["spans"] == [] for p in preds)
+
+
+def test_cli_eval_on_the_german_check_set(tmp_path):
+    import json
+    from pathlib import Path
+
+    from typer.testing import CliRunner
+
+    from redactor.cli import app
+
+    german = Path(__file__).parents[1] / "data" / "german_check.jsonl"
+    out = tmp_path / "g.json"
+    res = CliRunner().invoke(app, ["eval", "regex", "--data", str(german), "--out", str(out)])
+    assert res.exit_code == 0, res.output
+    r = json.loads(out.read_text())
+    assert r["documents"] == 100 and 0 < r["recall_direct"] < 1

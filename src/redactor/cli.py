@@ -76,7 +76,13 @@ def eval_(
     name: str = typer.Option("", "--name", help="label for the result file"),
 ) -> None:
     """Score a system on TAB: recall (direct/quasi), precision, leak rate, speed."""
-    gold = load_tab(Path(data or f"data/raw/tab/echr_{split}.json"))
+    source = Path(data or f"data/raw/tab/echr_{split}.json")
+    if source.suffix == ".jsonl":  # Doc per line, e.g. the German check set
+        from redactor.data.german import load_german
+
+        gold = load_german(source)
+    else:
+        gold = load_tab(source)
     if system == "api":
         from redactor.baselines.api import estimate_eur
         from redactor.chunks import chunk
