@@ -37,7 +37,7 @@ fine-tuned encoder?* Hypothesis (to be measured, not assumed): the encoder is as
 
 | Data | Use | Licence |
 |---|---|---|
-| **ai4privacy open-pii-masking-500k** (~580k rows, 8 languages incl. en, de; typed spans) | training (sample of en + de) | CC BY 4.0 — attribution |
+| **ai4privacy open-pii-masking-500k** (~580k rows, 8 languages incl. en, de; typed spans) | training (sample of en + de) | CC BY 4.0 **plus Llama Community License** (generated with Llama 3.1/3.3): a published model trained on it must be named "Llama-…", show "Built with Llama" and ship the Llama licence; commercial use may need ai4privacy's written permission |
 | **TAB** (1,268 real ECHR judgments, human annotations of direct and quasi identifiers) | training (train split) and **main test set** (test split) | MIT |
 | Small hand-checked German set (e-mails/letters built from templates with fake data, ~100 texts) | German sanity test | own |
 

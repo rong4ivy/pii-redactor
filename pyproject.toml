@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pii-redactor"
+version = "0.1.0"
+description = "On-premise redaction of personal data with a fine-tuned small LLM"
+authors = [{name = "Rong Wang"}]
+license = {text = "MIT"}
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.6", "typer>=0.12"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+baselines = ["presidio-analyzer>=2.2", "mistralai>=1.0", "pyarrow>=15"]
+data = ["faker>=25", "pyarrow>=15"]
+train = ["torch", "transformers>=4.46", "peft>=0.13", "trl>=0.12", "datasets>=3.0", "accelerate>=1.0", "pyarrow>=15"]
+serve = ["fastapi>=0.115", "uvicorn>=0.30", "httpx>=0.27"]
+
+[project.scripts]
+redactor = "redactor.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
