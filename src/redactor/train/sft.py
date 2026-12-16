@@ -34,12 +34,11 @@ def main() -> None:
     cfg = SFTConfig(
         output_dir=a.out, num_train_epochs=a.epochs, per_device_train_batch_size=a.batch,
         gradient_accumulation_steps=a.grad_accum, learning_rate=2e-4, lr_scheduler_type="cosine",
-        warmup_ratio=0.03, bf16=True, max_length=2048, assistant_only_loss=False,
+        warmup_steps=0.03, bf16=True, max_length=2048, assistant_only_loss=False,
         completion_only_loss=None, gradient_checkpointing=True, logging_steps=50,
         eval_strategy="steps", eval_steps=500, save_strategy="steps", save_steps=500,
         save_total_limit=2, report_to=[], seed=0,
-        model_init_kwargs={"torch_dtype": "bfloat16"},
-        chat_template_kwargs={"enable_thinking": False})
+        model_init_kwargs={"dtype": "bfloat16"})
     trainer = SFTTrainer(model=a.model, args=cfg, train_dataset=ds["train"],
                          eval_dataset=ds["test"], processing_class=tok, peft_config=lora)
     trainer.train()

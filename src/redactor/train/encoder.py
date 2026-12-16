@@ -44,7 +44,7 @@ def main() -> None:
         a.model, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)), label2id=label_id)
     args = TrainingArguments(
         output_dir=a.out, num_train_epochs=a.epochs, per_device_train_batch_size=16,
-        per_device_eval_batch_size=32, learning_rate=3e-5, warmup_ratio=0.05, weight_decay=0.01,
+        per_device_eval_batch_size=32, learning_rate=3e-5, warmup_steps=0.05, weight_decay=0.01,
         bf16=True, eval_strategy="epoch", save_strategy="epoch", save_total_limit=1,
         load_best_model_at_end=True, logging_steps=100, report_to=[], seed=0)
     trainer = Trainer(model=model, args=args, train_dataset=ds["train"], eval_dataset=ds["test"],
