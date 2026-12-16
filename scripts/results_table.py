@@ -14,7 +14,7 @@ for name in names:
         continue
     r = json.load(open(files[-1]))
 
-    def fmt(k):
+    def fmt(k, r=r):
         if r[k] is None:
             return "–"
         lo, hi = r["ci"][k]
