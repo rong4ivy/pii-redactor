@@ -85,3 +85,22 @@ def predict_chunked(predictor, doc: Doc, max_words: int = 350, overlap: int = 50
         spans += [s.model_copy(update={"start": s.start + start, "end": s.end + start})
                   for s in found]
     return merge(spans)
+
+
+def predict_many(predictor, docs: list[Doc], overlap: int = 50) -> dict[str, list[Span]]:
+    """All chunks of all documents in one predict call (vLLM batches them); chunk size from the
+    predictor's `max_words` (default 350). Returns spans per document id, merged."""
+    from redactor.redact import merge
+
+    max_words = getattr(predictor, "max_words", 350)
+    owners, pieces = [], []
+    for d in docs:
+        for start, text in chunk(d.text, max_words, overlap):
+            owners.append((d.id, start))
+            pieces.append(Doc(id=f"{d.id}#{start}", text=text, lang=d.lang, source=d.source))
+    found = predictor.predict(pieces) if pieces else []
+    spans: dict[str, list[Span]] = {d.id: [] for d in docs}
+    for (doc_id, start), got in zip(owners, found, strict=True):
+        spans[doc_id] += [s.model_copy(update={"start": s.start + start, "end": s.end + start})
+                          for s in got]
+    return {k: merge(v) for k, v in spans.items()}

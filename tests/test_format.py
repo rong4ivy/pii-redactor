@@ -94,3 +94,28 @@ def test_mention_on_a_chunk_boundary_is_recovered():
     spans = predict_chunked(_EveryOccurrence("Erika Mustermann"),
                             Doc(id="d", text=text, lang="de", source="t"), 350, 50)
     assert [text[s.start:s.end] for s in spans] == ["Erika Mustermann"]
+
+
+class _Counting(_EveryOccurrence):
+    max_words = 100
+
+    def __init__(self, needle):
+        super().__init__(needle)
+        self.calls = 0
+        self.sizes = []
+
+    def predict(self, docs):
+        self.calls += 1
+        self.sizes += [len(d.text.split()) for d in docs]
+        return super().predict(docs)
+
+
+def test_predict_many_batches_all_chunks_and_uses_the_predictors_chunk_size():
+    from redactor.format import predict_many
+
+    text = " ".join(["Anna"] + [f"w{i}" for i in range(250)])
+    docs = [Doc(id=f"d{i}", text=text, lang="en", source="t") for i in range(3)]
+    p = _Counting("Anna")
+    out = predict_many(p, docs)
+    assert p.calls == 1 and max(p.sizes) <= 100
+    assert all(len(out[d.id]) == 1 for d in docs)
