@@ -50,8 +50,10 @@ separately for the real (TAB test) and the synthetic sets.
   the input (exact match, else not used) and replaces it. The input text is never rewritten by
   the model, so it cannot be altered or hallucinated — same idea as the quote check in AI Act
   Kompass.
-- **Base model:** a small instruction model, 1.7–4B (Qwen3 family or comparable), chosen on dev.
-- **SFT:** LoRA (QLoRA if memory requires) with TRL on the training mix; 2× A100.
+- **Base model:** a small instruction model, 1.7–4B (Qwen3 family or comparable), chosen on dev;
+  an 8B model only as an optional QLoRA experiment.
+- **SFT:** LoRA (bf16) with TRL on the training mix, on **2× RTX 4090 (24 GB each)**, jobs started
+  directly over SSH (tmux/nohup, pinned with `CUDA_VISIBLE_DEVICES`).
 - **Optional DPO** (only if SFT leaves a measurable recall gap): preference pairs where the
   *rejected* answer misses spans the *chosen* answer contains — directly targeting leaks.
 - **Encoder baseline:** XLM-RoBERTa-base token classification on the same data.
@@ -80,7 +82,8 @@ Kompass.
 
 ## 9. Open points for Rong
 
-- **Server:** GPU memory (40 or 80 GB per A100), how jobs run (direct SSH or a scheduler such as
-  Slurm), whether the server can download from Hugging Face, Python/CUDA versions.
+- **Server:** confirmed 2× RTX 4090, 24 GB each, idle; jobs run directly over SSH (16 Dec). Still
+  open: Hugging Face access from the server, Python version, free disk space; whether the
+  2× A100 machine mentioned earlier is also available.
 - **Publishing:** model weights on Hugging Face (allowed by both licences) — yes or no?
 - Project and repository name (working title: `pii-redactor`).
