@@ -105,5 +105,8 @@ def eval_(
     path = Path(out or f"runs/results/{datetime.date.today()}-{label}-{split}.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=1, default=list) + "\n")
+    with path.with_suffix(".preds.jsonl").open("w") as f:  # for error analysis
+        for doc_id, spans in pred.items():
+            f.write(json.dumps({"id": doc_id, "spans": [s.model_dump() for s in spans]}) + "\n")
     typer.echo(json.dumps({k: (round(v, 3) if isinstance(v, float) else v)
                            for k, v in result.items() if k not in ("ci", "by_type")}))

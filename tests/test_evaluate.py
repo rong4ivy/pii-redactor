@@ -82,3 +82,5 @@ def test_cli_eval_writes_results(tmp_path):
     r = json.loads(out.read_text())
     assert r["system"] == "none" and r["documents"] == 3
     assert r["recall_direct"] == 0.0 and r["docs_per_second"] > 0
+    preds = [json.loads(line) for line in out.with_suffix(".preds.jsonl").read_text().splitlines()]
+    assert len(preds) == 3 and all(p["spans"] == [] for p in preds)
