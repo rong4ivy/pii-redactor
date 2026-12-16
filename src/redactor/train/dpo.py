@@ -14,6 +14,8 @@ def main() -> None:
     ap.add_argument("--pairs", default="runs/dpo_pairs.jsonl")
     ap.add_argument("--out", default="runs/dpo-4b")
     ap.add_argument("--beta", type=float, default=0.1)
+    ap.add_argument("--loss", default="sigmoid", help="comma-separated, e.g. sigmoid,sft (RPO)")
+    ap.add_argument("--weights", default="", help="comma-separated weights for --loss")
     a = ap.parse_args()
 
     from datasets import load_dataset
@@ -25,7 +27,9 @@ def main() -> None:
         test_size=0.05, seed=0)
     tok = AutoTokenizer.from_pretrained(a.model)
     cfg = DPOConfig(
-        output_dir=a.out, beta=a.beta, num_train_epochs=1, per_device_train_batch_size=1,
+        output_dir=a.out, beta=a.beta, loss_type=a.loss.split(","),
+        loss_weights=[float(w) for w in a.weights.split(",")] if a.weights else None,
+        num_train_epochs=1, per_device_train_batch_size=1,
         gradient_accumulation_steps=8, learning_rate=5e-6, lr_scheduler_type="cosine",
         warmup_steps=0.05, bf16=True, max_length=2048, gradient_checkpointing=True,
         logging_steps=10, eval_strategy="steps", eval_steps=100, save_strategy="no",
