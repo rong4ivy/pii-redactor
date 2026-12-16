@@ -28,6 +28,9 @@ def target_json(doc: Doc) -> str:
     return json.dumps({"entities": entities}, ensure_ascii=False)
 
 
+ENTITY = re.compile(r'\{\s*"text"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"type"\s*:\s*"([A-Z]+)"\s*\}')
+
+
 def _parse(raw: str):
     try:
         return json.loads(raw)
@@ -37,8 +40,10 @@ def _parse(raw: str):
             try:
                 return json.loads(m.group())
             except json.JSONDecodeError:
-                return None
-    return None
+                pass
+    # Output cut off (token limit): keep every complete {"text", "type"} item before the cut.
+    items = [{"text": json.loads(f'"{t}"'), "type": typ} for t, typ in ENTITY.findall(raw or "")]
+    return {"entities": items} if items else None
 
 
 def _occurrences(needle: str, text: str) -> list[int]:

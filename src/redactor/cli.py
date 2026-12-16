@@ -97,7 +97,8 @@ def eval_(
     result.update(system=label, split=split, base=base or None, adapter=adapter or None,
                   docs_per_second=len(unique) / max(seconds, 1e-9),
                   dropped_spans=getattr(predictor, "dropped", 0),
-                  failed_chunks=getattr(predictor, "errors", 0))
+                  failed_chunks=getattr(predictor, "errors", 0),
+                  truncated_outputs=getattr(predictor, "truncated", 0))
     if hasattr(predictor, "usage"):
         from redactor.baselines.api import cost_eur
 

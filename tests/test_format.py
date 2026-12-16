@@ -119,3 +119,11 @@ def test_predict_many_batches_all_chunks_and_uses_the_predictors_chunk_size():
     out = predict_many(p, docs)
     assert p.calls == 1 and max(p.sizes) <= 100
     assert all(len(out[d.id]) == 1 for d in docs)
+
+
+def test_locate_salvages_entities_from_truncated_json():
+    text = "Applications no. 1/00 and no. 2/00 were joined; Mr Smith complained."
+    raw = ('{"entities": [{"text": "1/00", "type": "ID"}, {"text": "2/00", "type": "ID"}, '
+           '{"text": "Mr Smi')  # output cut off by the token limit
+    spans, _ = locate(raw, text)
+    assert [s.text for s in spans] == ["1/00", "2/00"]

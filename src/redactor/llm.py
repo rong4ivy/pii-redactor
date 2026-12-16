@@ -7,7 +7,7 @@ from redactor.schema import Doc, Span
 class LlmPredictor:
     max_words = 350
 
-    def __init__(self, base_model: str, adapter: str | None, max_tokens: int = 1024):
+    def __init__(self, base_model: str, adapter: str | None, max_tokens: int = 2048):
         from vllm import LLM, SamplingParams
         from vllm.lora.request import LoRARequest
 
@@ -23,6 +23,8 @@ class LlmPredictor:
         outs = self.llm.chat(chats, self.params, lora_request=self.lora,
                              chat_template_kwargs={"enable_thinking": False}, use_tqdm=False)
         result = []
+        self.truncated = getattr(self, "truncated", 0) + sum(
+            o.outputs[0].finish_reason == "length" for o in outs)
         for d, o in zip(docs, outs, strict=True):
             spans, dropped = locate(o.outputs[0].text, d.text)
             self.dropped += dropped
