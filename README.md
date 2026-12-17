@@ -90,4 +90,3 @@ curl -s localhost:8000/redact -H 'content-type: application/json' \
 German training and check data are synthetic; TAB is English court language; gold labels follow
 TAB's annotation conventions. See [`docs/results.md`](docs/results.md).
 
-Code: MIT. Author: Rong Wang.
