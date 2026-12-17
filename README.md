@@ -35,6 +35,14 @@ large API model?
   chunks (fixed: direct recall +4 points), and the LLM sometimes miscopies strings
   (`@hotmail.de` → `@hotmail.com`), which an encoder cannot do.
 
+## Models
+
+- Encoder (recommended): [rong4ivy/Llama-pii-redactor-xlmr-base](https://huggingface.co/rong4ivy/Llama-pii-redactor-xlmr-base)
+- LLM adapter: [rong4ivy/Llama-pii-redactor-qwen3-4b-lora](https://huggingface.co/rong4ivy/Llama-pii-redactor-qwen3-4b-lora) (for Qwen/Qwen3-4B)
+
+Both are named "Llama-…" as the Llama Community License requires for models trained on the
+ai4privacy data; they are not Llama models.
+
 ## How it works
 
 ```
